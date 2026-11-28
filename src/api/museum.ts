@@ -48,11 +48,14 @@ export async function searchArtworks(
   limit: number,
   signal?: AbortSignal
 ): Promise<{ total: number; items: Artwork[] }> {
+  const trimmed = query.trim();
+  const queryParam = trimmed ? `q=${encodeURIComponent(trimmed)}&` : "";
+
   const url =
     BASE_URL +
-    "?q=" +
-    encodeURIComponent(query.trim()) +
-    "&has_image=1&cc0=1" +
+    "?" +
+    queryParam +
+    "has_image=1&cc0=1" +
     "&skip=" +
     skip +
     "&limit=" +
