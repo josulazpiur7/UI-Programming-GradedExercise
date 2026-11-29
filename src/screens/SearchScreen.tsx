@@ -47,6 +47,8 @@ function handleSubmit() {
         creator: artwork.creator ?? "",
         creationDate: artwork.creationDate ?? "",
         currentLocation: artwork.currentLocation ?? "",
+        technique: artwork.technique ?? "",
+        tombstone: artwork.tombstone ?? "",
         imageUrl: artwork.imageUrl ?? "",
         aspectRatio: String(artwork.aspectRatio),
       },

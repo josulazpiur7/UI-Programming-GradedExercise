@@ -24,6 +24,8 @@ export type Artwork = {
   creator: string | null;
   creationDate: string | null;
   currentLocation: string | null;
+  technique: string | null;
+  tombstone: string | null;
   imageUrl: string | null;
   aspectRatio: number;
 };
@@ -60,7 +62,7 @@ export async function searchArtworks(
     skip +
     "&limit=" +
     limit +
-    "&fields=id,title,creators,creation_date,current_location,images";
+    "&fields=id,title,creators,creation_date,current_location,technique,tombstone,images";
 
   const response = await fetch(url, { signal });
   if (!response.ok) {
@@ -76,6 +78,8 @@ export async function searchArtworks(
     creator: a.creators?.[0]?.description ?? null,
     creationDate: a.creation_date ?? null,
     currentLocation: a.current_location ?? null,
+    technique: a.technique ?? null,
+    tombstone: a.tombstone ?? null,
     imageUrl: a.images?.web?.url ?? null,
     aspectRatio: parseAspectRatio(a.images?.web),
   }));
