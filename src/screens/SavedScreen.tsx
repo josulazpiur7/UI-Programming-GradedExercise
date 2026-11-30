@@ -1,19 +1,391 @@
-import { StyleSheet, Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SavedArtworkRow } from "../db/schema";
+import { useSavedArtworks } from "../hooks/useSavedArtworks";
 
 export default function SavedScreen() {
+  const router = useRouter();
+  const { items, loading, error, removeArtwork, saveArtwork, refresh } =
+    useSavedArtworks();
+
+  
+  const [lastRemoved, setLastRemoved] = useState<SavedArtworkRow | null>(null);
+
+  function handleOpenDetail(artwork: SavedArtworkRow) {
+    router.push({
+      pathname: "/detail/[id]",
+      params: {
+        id: String(artwork.id),
+        title: artwork.title,
+        creator: artwork.creator ?? "",
+        creationDate: artwork.creationDate ?? "",
+        currentLocation: artwork.currentLocation ?? "",
+        technique: artwork.technique ?? "",
+        tombstone: artwork.tombstone ?? "",
+        imageUrl: artwork.imageUrl ?? "",
+        aspectRatio: String(artwork.aspectRatio),
+        fromSaved: "1",
+      },
+    });
+  }
+
+  async function handleRemove(artwork: SavedArtworkRow) {
+    const ok = await removeArtwork(artwork.id);
+    if (ok) {
+      setLastRemoved(artwork);
+    }
+  }
+
+  async function handleUndo() {
+    if (!lastRemoved) return;
+    const restored = await saveArtwork(lastRemoved);
+    if (restored) {
+      setLastRemoved(null);
+    }
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
-      <Text style={styles.title}>Saved Artworks</Text>
-      <Text style={styles.subtitle}>Available offline (SQLite coming in Block 4).</Text>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <View style={styles.header}>
+        <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
+        <Text style={styles.title}>Saved Artworks</Text>
+        <View style={styles.badgeRow}>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>Available offline</Text>
+          </View>
+          <Text style={styles.countText}>
+            {items.length} {items.length === 1 ? "artwork" : "artworks"}
+          </Text>
+        </View>
+      </View>
+
+      {loading ? (
+        <View style={styles.stateBox}>
+          <ActivityIndicator size="large" color="#111111" />
+          <Text style={styles.stateText}>Loading saved artworks...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.stateBox}>
+          <Text style={styles.stateTitle}>Storage problem</Text>
+          <Text style={styles.stateText}>{error}</Text>
+          <Pressable
+            onPress={refresh}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              pressed && styles.buttonPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Try loading saved artworks again"
+          >
+            <Text style={styles.primaryButtonText}>Try again</Text>
+          </Pressable>
+        </View>
+      ) : items.length === 0 ? (
+        <View style={styles.stateBox}>
+          <Ionicons name="bookmark-outline" size={40} color="#111111" />
+          <Text style={styles.stateTitle}>No saved artworks yet</Text>
+          <Text style={styles.stateText}>
+            Open any artwork in Search and tap &quot;Save to Favorites&quot; to keep it here for offline viewing.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.listContent}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <Pressable
+                onPress={() => handleOpenDetail(item)}
+                style={({ pressed }) => [
+                  styles.cardMain,
+                  pressed && styles.cardPressed,
+                ]}
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={
+                  item.creator
+                    ? `${item.title}, by ${item.creator}. Open saved artwork offline.`
+                    : `${item.title}. Open saved artwork offline.`
+                }
+              >
+                <View style={styles.thumbBox}>
+                  {item.imageUrl ? (
+                    <Image
+                      source={{ uri: item.imageUrl }}
+                      style={styles.thumbImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Ionicons name="image-outline" size={32} color="#444444" />
+                  )}
+                </View>
+
+                <View style={styles.textColumn}>
+                  <Text style={styles.cardTitle} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+                  {item.creator ? (
+                    <Text style={styles.cardArtist} numberOfLines={2}>
+                      {item.creator}
+                    </Text>
+                  ) : null}
+                </View>
+              </Pressable>
+
+              <View style={styles.cardActions}>
+                <Pressable
+                  onPress={() => handleRemove(item)}
+                  style={({ pressed }) => [
+                    styles.removeButton,
+                    pressed && styles.removePressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${item.title} from saved artworks`}
+                >
+                  <Text style={styles.removeText}>Remove</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        />
+      )}
+
+      {lastRemoved ? (
+        <View
+          style={styles.undoBar}
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+        >
+          <Text style={styles.undoText} numberOfLines={2}>
+            &quot;{lastRemoved.title}&quot; removed
+          </Text>
+          <Pressable
+            onPress={handleUndo}
+            style={({ pressed }) => [
+              styles.undoButton,
+              pressed && styles.buttonPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`Undo removing ${lastRemoved.title}`}
+          >
+            <Text style={styles.undoButtonText}>UNDO</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF", padding: 20 },
-  eyebrow: { fontSize: 12, fontWeight: "800", letterSpacing: 1.2, color: "#111111" },
-  title: { fontSize: 28, fontWeight: "800", color: "#111111", marginTop: 4 },
-  subtitle: { fontSize: 16, color: "#111111", marginTop: 12 },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#DDDDDD",
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    color: "#111111",
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#111111",
+    marginTop: 4,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 10,
+  },
+  badge: {
+    borderWidth: 1.5,
+    borderColor: "#111111",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    backgroundColor: "#FFFFFF",
+  },
+  badgeText: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#111111",
+  },
+  countText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#222222",
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 24,
+  },
+  separator: {
+    height: 12,
+  },
+  card: {
+    borderWidth: 2,
+    borderColor: "#111111",
+    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+    overflow: "hidden",
+  },
+  cardMain: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 10,
+  },
+  cardPressed: {
+    backgroundColor: "#EFEFEF",
+  },
+  thumbBox: {
+    width: 88,
+    height: 88,
+    borderWidth: 1.5,
+    borderColor: "#111111",
+    borderRadius: 4,
+    backgroundColor: "#E5E5E5",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
+  textColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#111111",
+    lineHeight: 22,
+  },
+  cardArtist: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#222222",
+    marginTop: 6,
+    lineHeight: 20,
+  },
+  cardActions: {
+    borderTopWidth: 1,
+    borderTopColor: "#DDDDDD",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+  },
+  removeButton: {
+    borderWidth: 2,
+    borderColor: "#111111",
+    borderRadius: 6,
+    paddingHorizontal: 16,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  removePressed: {
+    backgroundColor: "#EFEFEF",
+  },
+  removeText: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#111111",
+  },
+  undoBar: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: "#111111",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  undoText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  undoButton: {
+    minHeight: 44,
+    minWidth: 76,
+    paddingHorizontal: 14,
+    borderRadius: 6,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  undoButtonText: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#111111",
+  },
+  stateBox: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 28,
+    gap: 10,
+  },
+  stateTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#111111",
+    textAlign: "center",
+  },
+  stateText: {
+    fontSize: 16,
+    color: "#222222",
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  primaryButton: {
+    marginTop: 8,
+    minHeight: 52,
+    paddingHorizontal: 24,
+    backgroundColor: "#111111",
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  buttonPressed: {
+    opacity: 0.75,
+  },
 });

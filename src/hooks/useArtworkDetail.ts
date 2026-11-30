@@ -3,15 +3,21 @@ import { ArtworkDetail, getArtworkById } from "../api/museum";
 
 export function useArtworkDetail(
   id: number | null,
-  initialData: ArtworkDetail | null
+  initialData: ArtworkDetail | null,
+  skipFetch = false
 ) {
   const [artwork, setArtwork] = useState<ArtworkDetail | null>(initialData);
-  const [loading, setLoading] = useState<boolean>(id !== null);
+  const [loading, setLoading] = useState<boolean>(!skipFetch && id !== null);
   const [error, setError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchDetail = useCallback(async () => {
+    if (skipFetch) {
+      setLoading(false);
+      return;
+    }
+
     if (id === null || Number.isNaN(id)) {
       setLoading(false);
       setError("Invalid artwork identifier.");
@@ -31,7 +37,6 @@ export function useArtworkDetail(
       setArtwork(fullDetail);
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
-      // Solo muestra el aviso si tampoco teníamos esos datos desde la búsqueda
       if (!initialData?.technique && !initialData?.tombstone) {
         setError(
           "Could not load extra details from the museum. Check your connection and try again."
@@ -42,14 +47,16 @@ export function useArtworkDetail(
         setLoading(false);
       }
     }
-  }, [id, initialData?.technique, initialData?.tombstone]);
+  }, [id, initialData?.technique, initialData?.tombstone, skipFetch]);
 
   useEffect(() => {
-    fetchDetail();
+    if (!skipFetch) {
+      fetchDetail();
+    }
     return () => {
       abortRef.current?.abort();
     };
-  }, [fetchDetail]);
+  }, [fetchDetail, skipFetch]);
 
   return {
     artwork,

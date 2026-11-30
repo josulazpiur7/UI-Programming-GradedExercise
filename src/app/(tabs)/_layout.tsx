@@ -1,5 +1,5 @@
-import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
 
 export default function TabsLayout() {
   return (
@@ -32,7 +32,7 @@ export default function TabsLayout() {
           title: "Search",
           tabBarAccessibilityLabel: "Search artworks tab",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="search" size={size} color={color} />
+            <Ionicons name="search" size={size} color={typeof color === "string" ? color : undefined} />
           ),
         }}
       />
@@ -42,7 +42,7 @@ export default function TabsLayout() {
           title: "Saved",
           tabBarAccessibilityLabel: "Saved artworks tab",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bookmark" size={size} color={color} />
+            <Ionicons name="bookmark" size={size} color={typeof color === "string" ? color : undefined} />
           ),
         }}
       />
@@ -52,7 +52,7 @@ export default function TabsLayout() {
           title: "Settings",
           tabBarAccessibilityLabel: "Settings tab",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings" size={size} color={color} />
+            <Ionicons name="settings" size={size} color={typeof color === "string" ? color : undefined} />
           ),
         }}
       />

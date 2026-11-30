@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArtworkDetail } from "../api/museum";
 import ComfortViewModal from "../components/ComfortViewModal";
 import { useArtworkDetail } from "../hooks/useArtworkDetail";
+import { useSavedArtworks } from "../hooks/useSavedArtworks";
 
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -48,8 +49,10 @@ export default function DetailScreen() {
     tombstone?: string | string[];
     imageUrl?: string | string[];
     aspectRatio?: string | string[];
+    fromSaved?: string | string[];
   }>();
   const router = useRouter();
+  const fromSaved = firstParam(params.fromSaved) === "1";
 
   const numericId = useMemo(() => {
     const raw = firstParam(params.id);
@@ -80,18 +83,21 @@ export default function DetailScreen() {
     params.creator,
     params.creationDate,
     params.currentLocation,
+    params.technique,
+    params.tombstone,
     params.imageUrl,
     params.aspectRatio,
   ]);
 
   const { artwork, loading, error, retry } = useArtworkDetail(
     numericId,
-    initialArtwork
+    initialArtwork,
+    fromSaved
   );
 
   const [comfortOpen, setComfortOpen] = useState(false);
- 
-  const [savedPreview, setSavedPreview] = useState(false);
+  const { isSaved, toggleSave } = useSavedArtworks();
+  const saved = artwork ? isSaved(artwork.id) : false;
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right", "bottom"]}>
@@ -215,15 +221,19 @@ export default function DetailScreen() {
               Source: Cleveland Museum of Art Open Access (CC0)
             </Text>
             <Pressable
-              onPress={() => setSavedPreview((prev) => !prev)}
+              onPress={() => {
+                if (artwork) {
+                  toggleSave(artwork);
+                }
+              }}
               style={({ pressed }) => [
                 styles.primaryButton,
-                savedPreview && styles.savedButton,
+                saved && styles.savedButton,
                 pressed && styles.buttonPressed,
               ]}
               accessibilityRole="button"
               accessibilityLabel={
-                savedPreview
+                saved
                   ? "Remove artwork from favorites"
                   : "Save artwork to favorites"
               }
@@ -231,10 +241,10 @@ export default function DetailScreen() {
               <Text
                 style={[
                   styles.primaryButtonText,
-                  savedPreview && styles.savedButtonText,
+                  saved && styles.savedButtonText,
                 ]}
               >
-                {savedPreview ? "Saved to Favorites ✓" : "Save to Favorites"}
+                {saved ? "Saved to Favorites ✓" : "Save to Favorites"}
               </Text>
             </Pressable>
           </View>
