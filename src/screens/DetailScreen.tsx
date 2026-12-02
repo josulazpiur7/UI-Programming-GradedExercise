@@ -13,8 +13,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArtworkDetail } from "../api/museum";
 import ComfortViewModal from "../components/ComfortViewModal";
+import { useSettings } from "../context/SettingsContext";
 import { useArtworkDetail } from "../hooks/useArtworkDetail";
 import { useSavedArtworks } from "../hooks/useSavedArtworks";
+import { AppTheme } from "../theme/theme";
 
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -24,16 +26,19 @@ function firstParam(value: string | string[] | undefined): string {
 type MetaRowProps = {
   label: string;
   value: string | null | undefined;
+  theme: AppTheme;
 };
 
-function MetaRow({ label, value }: MetaRowProps) {
+function MetaRow({ label, value, theme }: MetaRowProps) {
   const cleaned = value?.trim();
   if (!cleaned) return null;
 
   return (
-    <View style={styles.metaRow}>
-      <Text style={styles.metaLabel}>{label}</Text>
-      <Text style={styles.metaValue}>{cleaned}</Text>
+    <View style={[styles.metaRow, { borderTopColor: theme.borderMuted }]}>
+      <Text style={[styles.metaLabel, { color: theme.text }]}>{label}</Text>
+      <Text style={[styles.metaValue, { color: theme.textSecondary }]}>
+        {cleaned}
+      </Text>
     </View>
   );
 }
@@ -52,6 +57,7 @@ export default function DetailScreen() {
     fromSaved?: string | string[];
   }>();
   const router = useRouter();
+  const { theme } = useSettings();
   const fromSaved = firstParam(params.fromSaved) === "1";
 
   const numericId = useMemo(() => {
@@ -100,8 +106,19 @@ export default function DetailScreen() {
   const saved = artwork ? isSaved(artwork.id) : false;
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right", "bottom"]}>
-      <View style={styles.topBar}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      edges={["top", "left", "right", "bottom"]}
+    >
+      <View
+        style={[
+          styles.topBar,
+          {
+            borderBottomColor: theme.borderMuted,
+            borderBottomWidth: theme.isHighContrast ? 2 : 1,
+          },
+        ]}
+      >
         <Pressable
           onPress={() => {
             if (router.canGoBack()) {
@@ -112,34 +129,55 @@ export default function DetailScreen() {
           }}
           style={({ pressed }) => [
             styles.backButton,
-            pressed && styles.secondaryPressed,
+            {
+              borderColor: theme.border,
+              borderWidth: theme.borderWidth,
+              backgroundColor: pressed ? theme.pressedSurface : theme.surface,
+            },
           ]}
           accessibilityRole="button"
           accessibilityLabel="Go back to previous screen"
         >
-          <Text style={styles.backText}>{"< Back"}</Text>
+          <Text style={[styles.backText, { color: theme.text }]}>
+            {"< Back"}
+          </Text>
         </Pressable>
       </View>
 
       {!artwork && loading ? (
         <View style={styles.stateBox}>
-          <ActivityIndicator size="large" color="#111111" />
-          <Text style={styles.stateText}>Loading artwork details...</Text>
+          <ActivityIndicator size="large" color={theme.text} />
+          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
+            Loading artwork details...
+          </Text>
         </View>
       ) : !artwork && error ? (
         <View style={styles.stateBox}>
-          <Text style={styles.stateTitle}>Connection problem</Text>
-          <Text style={styles.stateText}>{error}</Text>
+          <Text style={[styles.stateTitle, { color: theme.text }]}>
+            Connection problem
+          </Text>
+          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
+            {error}
+          </Text>
           <Pressable
             onPress={retry}
             style={({ pressed }) => [
               styles.primaryButton,
+              {
+                backgroundColor: theme.primaryBg,
+                borderColor: theme.border,
+                borderWidth: theme.borderWidth,
+              },
               pressed && styles.buttonPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Try loading artwork details again"
           >
-            <Text style={styles.primaryButtonText}>Try again</Text>
+            <Text
+              style={[styles.primaryButtonText, { color: theme.primaryText }]}
+            >
+              Try again
+            </Text>
           </Pressable>
         </View>
       ) : artwork ? (
@@ -154,6 +192,11 @@ export default function DetailScreen() {
                   onPress={() => setComfortOpen(true)}
                   style={({ pressed }) => [
                     styles.heroFrame,
+                    {
+                      backgroundColor: theme.surfaceMuted,
+                      borderColor: theme.border,
+                      borderWidth: theme.borderWidth,
+                    },
                     pressed && styles.buttonPressed,
                   ]}
                   accessibilityRole="button"
@@ -165,59 +208,130 @@ export default function DetailScreen() {
                     resizeMode="contain"
                   />
                 </Pressable>
-                <Text style={styles.caption}>
+                <Text style={[styles.caption, { color: theme.textSecondary }]}>
                   Tap image for full-screen Comfort View
                 </Text>
               </>
             ) : (
-              <View style={styles.heroPlaceholder}>
-                <Ionicons name="image-outline" size={56} color="#444444" />
-                <Text style={styles.placeholderText}>No image available</Text>
+              <View
+                style={[
+                  styles.heroPlaceholder,
+                  {
+                    backgroundColor: theme.surfaceMuted,
+                    borderColor: theme.border,
+                    borderWidth: theme.borderWidth,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="image-outline"
+                  size={56}
+                  color={theme.placeholder}
+                />
+                <Text
+                  style={[styles.placeholderText, { color: theme.textSecondary }]}
+                >
+                  No image available
+                </Text>
               </View>
             )}
 
-            <Text style={styles.title} accessibilityRole="header">
+            <Text
+              style={[styles.title, { color: theme.text }]}
+              accessibilityRole="header"
+            >
               {artwork.title}
             </Text>
 
             {artwork.creator ? (
-              <Text style={styles.artist}>{artwork.creator}</Text>
+              <Text style={[styles.artist, { color: theme.textSecondary }]}>
+                {artwork.creator}
+              </Text>
             ) : null}
 
             <View style={styles.metaSection}>
-              <MetaRow label="Date" value={artwork.creationDate} />
-              <MetaRow label="Gallery location" value={artwork.currentLocation} />
-              <MetaRow label="Technique" value={artwork.technique} />
-              <MetaRow label="Reference" value={artwork.tombstone} />
+              <MetaRow label="Date" value={artwork.creationDate} theme={theme} />
+              <MetaRow
+                label="Gallery location"
+                value={artwork.currentLocation}
+                theme={theme}
+              />
+              <MetaRow
+                label="Technique"
+                value={artwork.technique}
+                theme={theme}
+              />
+              <MetaRow
+                label="Reference"
+                value={artwork.tombstone}
+                theme={theme}
+              />
             </View>
 
             {loading ? (
               <View style={styles.inlineStatus}>
-                <ActivityIndicator size="small" color="#111111" />
-                <Text style={styles.inlineStatusText}>
+                <ActivityIndicator size="small" color={theme.text} />
+                <Text
+                  style={[
+                    styles.inlineStatusText,
+                    { color: theme.textSecondary },
+                  ]}
+                >
                   Loading additional museum notes...
                 </Text>
               </View>
             ) : error ? (
-              <View style={styles.inlineErrorBox}>
-                <Text style={styles.inlineStatusText}>{error}</Text>
+              <View
+                style={[
+                  styles.inlineErrorBox,
+                  {
+                    borderColor: theme.border,
+                    borderWidth: theme.borderWidth,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.inlineStatusText,
+                    { color: theme.textSecondary },
+                  ]}
+                >
+                  {error}
+                </Text>
                 <Pressable
                   onPress={retry}
                   style={({ pressed }) => [
                     styles.retrySmallButton,
-                    pressed && styles.secondaryPressed,
+                    {
+                      borderColor: theme.border,
+                      borderWidth: theme.borderWidth,
+                      backgroundColor: pressed
+                        ? theme.pressedSurface
+                        : theme.surface,
+                    },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Retry loading additional museum notes"
                 >
-                  <Text style={styles.retrySmallText}>Try again</Text>
+                  <Text style={[styles.retrySmallText, { color: theme.text }]}>
+                    Try again
+                  </Text>
                 </Pressable>
               </View>
             ) : null}
           </ScrollView>
 
-          <View style={styles.footer}>
-            <Text style={styles.source}>
+          <View
+            style={[
+              styles.footer,
+              {
+                borderTopColor: theme.border,
+                borderTopWidth: theme.borderWidth,
+                backgroundColor: theme.background,
+              },
+            ]}
+          >
+            <Text style={[styles.source, { color: theme.textSecondary }]}>
               Source: Cleveland Museum of Art Open Access (CC0)
             </Text>
             <Pressable
@@ -228,7 +342,11 @@ export default function DetailScreen() {
               }}
               style={({ pressed }) => [
                 styles.primaryButton,
-                saved && styles.savedButton,
+                {
+                  borderColor: theme.border,
+                  borderWidth: theme.borderWidth,
+                  backgroundColor: saved ? theme.surface : theme.primaryBg,
+                },
                 pressed && styles.buttonPressed,
               ]}
               accessibilityRole="button"
@@ -241,7 +359,7 @@ export default function DetailScreen() {
               <Text
                 style={[
                   styles.primaryButtonText,
-                  saved && styles.savedButtonText,
+                  { color: saved ? theme.text : theme.primaryText },
                 ]}
               >
                 {saved ? "Saved to Favorites ✓" : "Save to Favorites"}
@@ -265,29 +383,22 @@ export default function DetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
   },
   topBar: {
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#DDDDDD",
   },
   backButton: {
     alignSelf: "flex-start",
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 8,
     paddingHorizontal: 16,
     minHeight: 48,
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
   },
   backText: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#111111",
   },
   scroll: {
     flex: 1,
@@ -300,9 +411,6 @@ const styles = StyleSheet.create({
   heroFrame: {
     width: "100%",
     height: 280,
-    backgroundColor: "#E5E5E5",
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 8,
     overflow: "hidden",
     justifyContent: "center",
@@ -315,9 +423,6 @@ const styles = StyleSheet.create({
   heroPlaceholder: {
     width: "100%",
     height: 200,
-    backgroundColor: "#E5E5E5",
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 8,
     justifyContent: "center",
     alignItems: "center",
@@ -327,26 +432,22 @@ const styles = StyleSheet.create({
   placeholderText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#333333",
   },
   caption: {
     marginTop: 8,
     marginBottom: 18,
     fontSize: 14,
     fontWeight: "700",
-    color: "#222222",
   },
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#111111",
     lineHeight: 34,
     marginBottom: 8,
   },
   artist: {
     fontSize: 19,
     fontWeight: "700",
-    color: "#222222",
     lineHeight: 24,
     marginBottom: 18,
   },
@@ -355,19 +456,16 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     borderTopWidth: 1,
-    borderTopColor: "#BBBBBB",
     paddingVertical: 12,
     gap: 4,
   },
   metaLabel: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#111111",
   },
   metaValue: {
     fontSize: 16,
     fontWeight: "500",
-    color: "#222222",
     lineHeight: 22,
     flexShrink: 1,
   },
@@ -380,73 +478,49 @@ const styles = StyleSheet.create({
   inlineErrorBox: {
     marginTop: 14,
     padding: 12,
-    borderWidth: 1.5,
-    borderColor: "#111111",
     borderRadius: 8,
     gap: 10,
   },
   inlineStatusText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#222222",
     flexShrink: 1,
   },
   retrySmallButton: {
     alignSelf: "flex-start",
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 6,
     paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
   },
   retrySmallText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#111111",
   },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 16,
-    borderTopWidth: 2,
-    borderTopColor: "#111111",
-    backgroundColor: "#FFFFFF",
   },
   source: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#222222",
     marginBottom: 10,
   },
   primaryButton: {
     width: "100%",
     minHeight: 56,
     borderRadius: 8,
-    borderWidth: 2,
-    borderColor: "#111111",
-    backgroundColor: "#111111",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
   },
-  savedButton: {
-    backgroundColor: "#FFFFFF",
-  },
   primaryButtonText: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#FFFFFF",
-  },
-  savedButtonText: {
-    color: "#111111",
   },
   buttonPressed: {
     opacity: 0.75,
-  },
-  secondaryPressed: {
-    backgroundColor: "#EFEFEF",
   },
   stateBox: {
     flex: 1,
@@ -458,12 +532,10 @@ const styles = StyleSheet.create({
   stateTitle: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#111111",
     textAlign: "center",
   },
   stateText: {
     fontSize: 16,
-    color: "#222222",
     textAlign: "center",
     lineHeight: 22,
   },

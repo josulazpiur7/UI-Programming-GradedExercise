@@ -1,6 +1,7 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Artwork } from "../api/museum";
+import { useSettings } from "../context/SettingsContext";
 
 type ArtworkCardProps = {
   artwork: Artwork;
@@ -13,6 +14,8 @@ export default function ArtworkCard({
   onPress,
   dataSaver = false,
 }: ArtworkCardProps) {
+  const { theme } = useSettings();
+
   const accessibilityText = artwork.creator
     ? `${artwork.title}, by ${artwork.creator}. Open artwork details.`
     : `${artwork.title}. Open artwork details.`;
@@ -22,29 +25,61 @@ export default function ArtworkCard({
   return (
     <Pressable
       onPress={() => onPress(artwork)}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          borderWidth: theme.borderWidth,
+          borderColor: theme.border,
+          backgroundColor: pressed ? theme.pressedSurface : theme.surface,
+        },
+      ]}
       accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilityText}
     >
-      <View style={styles.thumbBox}>
+      <View
+        style={[
+          styles.thumbBox,
+          {
+            borderColor: theme.border,
+            backgroundColor: theme.surfaceMuted,
+          },
+        ]}
+      >
         {showImage && artwork.imageUrl ? (
           <Image
             source={{ uri: artwork.imageUrl }}
             style={styles.thumbImage}
             resizeMode="cover"
           />
+        ) : dataSaver ? (
+          <View style={styles.dataSaverBox}>
+            <Ionicons name="cellular-outline" size={24} color={theme.text} />
+            <Text style={[styles.dataSaverText, { color: theme.text }]}>
+              Data Saver
+            </Text>
+          </View>
         ) : (
-          <Ionicons name="image-outline" size={32} color="#444444" />
+          <Ionicons
+            name="image-outline"
+            size={32}
+            color={theme.placeholder}
+          />
         )}
       </View>
 
       <View style={styles.textColumn}>
-        <Text style={styles.title} numberOfLines={3}>
+        <Text
+          style={[styles.title, { color: theme.text }]}
+          numberOfLines={3}
+        >
           {artwork.title}
         </Text>
         {artwork.creator ? (
-          <Text style={styles.artist} numberOfLines={2}>
+          <Text
+            style={[styles.artist, { color: theme.textSecondary }]}
+            numberOfLines={2}
+          >
             {artwork.creator}
           </Text>
         ) : null}
@@ -58,30 +93,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 8,
-    backgroundColor: "#FFFFFF",
     padding: 10,
     minHeight: 112,
-  },
-  cardPressed: {
-    backgroundColor: "#EFEFEF",
   },
   thumbBox: {
     width: 88,
     height: 88,
     borderWidth: 1.5,
-    borderColor: "#111111",
     borderRadius: 4,
-    backgroundColor: "#E5E5E5",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+    padding: 4,
   },
   thumbImage: {
     width: "100%",
     height: "100%",
+  },
+  dataSaverBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  dataSaverText: {
+    fontSize: 11,
+    fontWeight: "800",
+    textAlign: "center",
   },
   textColumn: {
     flex: 1,
@@ -90,13 +128,11 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#111111",
     lineHeight: 22,
   },
   artist: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#222222",
     marginTop: 6,
     lineHeight: 20,
   },

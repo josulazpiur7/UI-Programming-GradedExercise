@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Artwork, searchArtworks } from "../api/museum";
+import { useSettings } from "../context/SettingsContext";
 
 export const PAGE_SIZE = 20;
 
 export function useArtworkSearch() {
+  const { ready, continuity, lastQuery, saveLastQuery } = useSettings();
+
   const [items, setItems] = useState<Artwork[]>([]);
   const [total, setTotal] = useState(0);
   const [activeQuery, setActiveQuery] = useState("");
@@ -14,8 +17,9 @@ export function useArtworkSearch() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const initializedRef = useRef(false);
 
-  const search = useCallback(async (rawQuery: string) => {
+  const executeSearch = useCallback(async (rawQuery: string) => {
     const trimmed = rawQuery.trim();
 
     abortRef.current?.abort();
@@ -48,12 +52,31 @@ export function useArtworkSearch() {
     }
   }, []);
 
+  const search = useCallback(
+    async (rawQuery: string) => {
+      const trimmed = rawQuery.trim();
+      if (continuity) {
+        saveLastQuery(trimmed);
+      }
+      await executeSearch(trimmed);
+    },
+    [continuity, executeSearch, saveLastQuery]
+  );
+
+
   useEffect(() => {
-    search("");
+    if (!ready || initializedRef.current) return;
+    initializedRef.current = true;
+    const startQuery = continuity ? lastQuery : "";
+    executeSearch(startQuery);
+  }, [ready, continuity, lastQuery, executeSearch]);
+
+
+  useEffect(() => {
     return () => {
       abortRef.current?.abort();
     };
-  }, [search]);
+  }, []);
 
   const loadMore = useCallback(async () => {
     if (loading || loadingMore || items.length >= total) return;
@@ -91,8 +114,8 @@ export function useArtworkSearch() {
   }, [activeQuery, items.length, loading, loadingMore, total]);
 
   const retry = useCallback(() => {
-    search(activeQuery);
-  }, [activeQuery, search]);
+    executeSearch(activeQuery);
+  }, [activeQuery, executeSearch]);
 
   return {
     items,

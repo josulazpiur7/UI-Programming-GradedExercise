@@ -11,15 +11,16 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useSettings } from "../context/SettingsContext";
 import { SavedArtworkRow } from "../db/schema";
 import { useSavedArtworks } from "../hooks/useSavedArtworks";
 
 export default function SavedScreen() {
   const router = useRouter();
+  const { theme } = useSettings();
   const { items, loading, error, removeArtwork, saveArtwork, refresh } =
     useSavedArtworks();
 
-  
   const [lastRemoved, setLastRemoved] = useState<SavedArtworkRow | null>(null);
 
   function handleOpenDetail(artwork: SavedArtworkRow) {
@@ -56,15 +57,41 @@ export default function SavedScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
-        <Text style={styles.title}>Saved Artworks</Text>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      edges={["top", "left", "right"]}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            borderBottomColor: theme.borderMuted,
+            borderBottomWidth: theme.isHighContrast ? 2 : 1,
+          },
+        ]}
+      >
+        <Text style={[styles.eyebrow, { color: theme.text }]}>
+          YOUR COLLECTION
+        </Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          Saved Artworks
+        </Text>
         <View style={styles.badgeRow}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Available offline</Text>
+          <View
+            style={[
+              styles.badge,
+              {
+                borderColor: theme.border,
+                borderWidth: theme.borderWidth,
+                backgroundColor: theme.surface,
+              },
+            ]}
+          >
+            <Text style={[styles.badgeText, { color: theme.text }]}>
+              Available offline
+            </Text>
           </View>
-          <Text style={styles.countText}>
+          <Text style={[styles.countText, { color: theme.textSecondary }]}>
             {items.length} {items.length === 1 ? "artwork" : "artworks"}
           </Text>
         </View>
@@ -72,31 +99,45 @@ export default function SavedScreen() {
 
       {loading ? (
         <View style={styles.stateBox}>
-          <ActivityIndicator size="large" color="#111111" />
-          <Text style={styles.stateText}>Loading saved artworks...</Text>
+          <ActivityIndicator size="large" color={theme.text} />
+          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
+            Loading saved artworks...
+          </Text>
         </View>
       ) : error ? (
         <View style={styles.stateBox}>
-          <Text style={styles.stateTitle}>Storage problem</Text>
-          <Text style={styles.stateText}>{error}</Text>
+          <Text style={[styles.stateTitle, { color: theme.text }]}>
+            Storage problem
+          </Text>
+          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
+            {error}
+          </Text>
           <Pressable
             onPress={refresh}
             style={({ pressed }) => [
               styles.primaryButton,
+              { backgroundColor: theme.primaryBg },
               pressed && styles.buttonPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Try loading saved artworks again"
           >
-            <Text style={styles.primaryButtonText}>Try again</Text>
+            <Text
+              style={[styles.primaryButtonText, { color: theme.primaryText }]}
+            >
+              Try again
+            </Text>
           </Pressable>
         </View>
       ) : items.length === 0 ? (
         <View style={styles.stateBox}>
-          <Ionicons name="bookmark-outline" size={40} color="#111111" />
-          <Text style={styles.stateTitle}>No saved artworks yet</Text>
-          <Text style={styles.stateText}>
-            Open any artwork in Search and tap &quot;Save to Favorites&quot; to keep it here for offline viewing.
+          <Ionicons name="bookmark-outline" size={40} color={theme.text} />
+          <Text style={[styles.stateTitle, { color: theme.text }]}>
+            No saved artworks yet
+          </Text>
+          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
+            Open any artwork in Search and tap &quot;Save to Favorites&quot; to
+            keep it here for offline viewing.
           </Text>
         </View>
       ) : (
@@ -106,12 +147,21 @@ export default function SavedScreen() {
           contentContainerStyle={styles.listContent}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View
+              style={[
+                styles.card,
+                {
+                  borderColor: theme.border,
+                  borderWidth: theme.borderWidth,
+                  backgroundColor: theme.surface,
+                },
+              ]}
+            >
               <Pressable
                 onPress={() => handleOpenDetail(item)}
                 style={({ pressed }) => [
                   styles.cardMain,
-                  pressed && styles.cardPressed,
+                  pressed && { backgroundColor: theme.pressedSurface },
                 ]}
                 accessible
                 accessibilityRole="button"
@@ -121,7 +171,15 @@ export default function SavedScreen() {
                     : `${item.title}. Open saved artwork offline.`
                 }
               >
-                <View style={styles.thumbBox}>
+                <View
+                  style={[
+                    styles.thumbBox,
+                    {
+                      borderColor: theme.border,
+                      backgroundColor: theme.surfaceMuted,
+                    },
+                  ]}
+                >
                   {item.imageUrl ? (
                     <Image
                       source={{ uri: item.imageUrl }}
@@ -129,33 +187,59 @@ export default function SavedScreen() {
                       resizeMode="cover"
                     />
                   ) : (
-                    <Ionicons name="image-outline" size={32} color="#444444" />
+                    <Ionicons
+                      name="image-outline"
+                      size={32}
+                      color={theme.placeholder}
+                    />
                   )}
                 </View>
 
                 <View style={styles.textColumn}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>
+                  <Text
+                    style={[styles.cardTitle, { color: theme.text }]}
+                    numberOfLines={2}
+                  >
                     {item.title}
                   </Text>
                   {item.creator ? (
-                    <Text style={styles.cardArtist} numberOfLines={2}>
+                    <Text
+                      style={[
+                        styles.cardArtist,
+                        { color: theme.textSecondary },
+                      ]}
+                      numberOfLines={2}
+                    >
                       {item.creator}
                     </Text>
                   ) : null}
                 </View>
               </Pressable>
 
-              <View style={styles.cardActions}>
+              <View
+                style={[
+                  styles.cardActions,
+                  { borderTopColor: theme.borderMuted },
+                ]}
+              >
                 <Pressable
                   onPress={() => handleRemove(item)}
                   style={({ pressed }) => [
                     styles.removeButton,
-                    pressed && styles.removePressed,
+                    {
+                      borderColor: theme.border,
+                      borderWidth: theme.borderWidth,
+                      backgroundColor: pressed
+                        ? theme.pressedSurface
+                        : theme.surface,
+                    },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${item.title} from saved artworks`}
                 >
-                  <Text style={styles.removeText}>Remove</Text>
+                  <Text style={[styles.removeText, { color: theme.text }]}>
+                    Remove
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -165,23 +249,38 @@ export default function SavedScreen() {
 
       {lastRemoved ? (
         <View
-          style={styles.undoBar}
+          style={[
+            styles.undoBar,
+            {
+              backgroundColor: theme.undoBg,
+              borderColor: theme.border,
+              borderWidth: theme.isHighContrast ? 2 : 0,
+            },
+          ]}
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
         >
-          <Text style={styles.undoText} numberOfLines={2}>
+          <Text
+            style={[styles.undoText, { color: theme.undoText }]}
+            numberOfLines={2}
+          >
             &quot;{lastRemoved.title}&quot; removed
           </Text>
           <Pressable
             onPress={handleUndo}
             style={({ pressed }) => [
               styles.undoButton,
+              { backgroundColor: theme.undoBtnBg },
               pressed && styles.buttonPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel={`Undo removing ${lastRemoved.title}`}
           >
-            <Text style={styles.undoButtonText}>UNDO</Text>
+            <Text
+              style={[styles.undoButtonText, { color: theme.undoBtnText }]}
+            >
+              UNDO
+            </Text>
           </Pressable>
         </View>
       ) : null}
@@ -192,25 +291,20 @@ export default function SavedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
   },
   header: {
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#DDDDDD",
   },
   eyebrow: {
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1.2,
-    color: "#111111",
   },
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#111111",
     marginTop: 4,
   },
   badgeRow: {
@@ -221,22 +315,17 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   badge: {
-    borderWidth: 1.5,
-    borderColor: "#111111",
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 5,
-    backgroundColor: "#FFFFFF",
   },
   badgeText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#111111",
   },
   countText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#222222",
   },
   listContent: {
     paddingHorizontal: 20,
@@ -247,10 +336,7 @@ const styles = StyleSheet.create({
     height: 12,
   },
   card: {
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 8,
-    backgroundColor: "#FFFFFF",
     overflow: "hidden",
   },
   cardMain: {
@@ -259,16 +345,11 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 10,
   },
-  cardPressed: {
-    backgroundColor: "#EFEFEF",
-  },
   thumbBox: {
     width: 88,
     height: 88,
     borderWidth: 1.5,
-    borderColor: "#111111",
     borderRadius: 4,
-    backgroundColor: "#E5E5E5",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -284,41 +365,31 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#111111",
     lineHeight: 22,
   },
   cardArtist: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#222222",
     marginTop: 6,
     lineHeight: 20,
   },
   cardActions: {
     borderTopWidth: 1,
-    borderTopColor: "#DDDDDD",
     paddingHorizontal: 10,
     paddingVertical: 8,
     flexDirection: "row",
     justifyContent: "flex-end",
   },
   removeButton: {
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 6,
     paddingHorizontal: 16,
     minHeight: 44,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-  },
-  removePressed: {
-    backgroundColor: "#EFEFEF",
   },
   removeText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#111111",
   },
   undoBar: {
     marginHorizontal: 16,
@@ -326,7 +397,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: "#111111",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -336,21 +406,18 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: "700",
-    color: "#FFFFFF",
   },
   undoButton: {
     minHeight: 44,
     minWidth: 76,
     paddingHorizontal: 14,
     borderRadius: 6,
-    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
   undoButtonText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#111111",
   },
   stateBox: {
     flex: 1,
@@ -362,12 +429,10 @@ const styles = StyleSheet.create({
   stateTitle: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#111111",
     textAlign: "center",
   },
   stateText: {
     fontSize: 16,
-    color: "#222222",
     textAlign: "center",
     lineHeight: 22,
   },
@@ -375,13 +440,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     minHeight: 52,
     paddingHorizontal: 24,
-    backgroundColor: "#111111",
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
   primaryButtonText: {
-    color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "800",
   },

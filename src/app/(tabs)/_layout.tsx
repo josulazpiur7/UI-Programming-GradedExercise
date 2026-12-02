@@ -1,28 +1,31 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { useSettings } from "../../context/SettingsContext";
 
 export default function TabsLayout() {
+  const { theme } = useSettings();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#FFFFFF",
-        tabBarInactiveTintColor: "#111111",
-        tabBarActiveBackgroundColor: "#111111",
-        tabBarInactiveBackgroundColor: "#FFFFFF",
+        tabBarActiveTintColor: theme.tabActiveText,
+        tabBarInactiveTintColor: theme.tabInactiveText,
+        tabBarActiveBackgroundColor: theme.tabActiveBg,
+        tabBarInactiveBackgroundColor: theme.tabBarBg,
         tabBarStyle: {
-          height: 74,
-          borderTopWidth: 2,
-          borderTopColor: "#111111",
-          backgroundColor: "#FFFFFF",
+          height: 68,
+          backgroundColor: theme.tabBarBg,
+          borderTopWidth: theme.borderWidth,
+          borderTopColor: theme.border,
         },
         tabBarLabelStyle: {
           fontSize: 13,
           fontWeight: "800",
-          paddingBottom: 6,
+          marginBottom: 6,
         },
         tabBarIconStyle: {
-          marginTop: 4,
+          marginTop: 6,
         },
       }}
     >
@@ -32,7 +35,11 @@ export default function TabsLayout() {
           title: "Search",
           tabBarAccessibilityLabel: "Search artworks tab",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="search" size={size} color={typeof color === "string" ? color : undefined} />
+            <Ionicons
+              name="search"
+              size={size}
+              color={typeof color === "string" ? color : undefined}
+            />
           ),
         }}
       />
@@ -42,7 +49,11 @@ export default function TabsLayout() {
           title: "Saved",
           tabBarAccessibilityLabel: "Saved artworks tab",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bookmark" size={size} color={typeof color === "string" ? color : undefined} />
+            <Ionicons
+              name="bookmark"
+              size={size}
+              color={typeof color === "string" ? color : undefined}
+            />
           ),
         }}
       />
@@ -52,7 +63,11 @@ export default function TabsLayout() {
           title: "Settings",
           tabBarAccessibilityLabel: "Settings tab",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings" size={size} color={typeof color === "string" ? color : undefined} />
+            <Ionicons
+              name="settings"
+              size={size}
+              color={typeof color === "string" ? color : undefined}
+            />
           ),
         }}
       />

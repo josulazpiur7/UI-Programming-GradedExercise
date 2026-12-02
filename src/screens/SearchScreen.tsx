@@ -1,5 +1,6 @@
+// src/screens/SearchScreen.tsx
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -13,30 +14,36 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Artwork } from "../api/museum";
 import ArtworkCard from "../components/ArtworkCard";
+import { useSettings } from "../context/SettingsContext";
 import { useArtworkSearch } from "../hooks/useArtworkSearch";
 
 export default function SearchScreen() {
-const [inputText, setInputText] = useState("");
-const router = useRouter();
+  const [inputText, setInputText] = useState("");
+  const router = useRouter();
+  const { theme, dataSaver } = useSettings();
 
-const {
-  items,
-  total,
-  activeQuery,
-  loading,
-  loadingMore,
-  error,
-  loadMoreError,
-  hasMore,
-  search,
-  loadMore,
-  retry,
-} = useArtworkSearch();
+  const {
+    items,
+    total,
+    activeQuery,
+    loading,
+    loadingMore,
+    error,
+    loadMoreError,
+    hasMore,
+    search,
+    loadMore,
+    retry,
+  } = useArtworkSearch();
 
-function handleSubmit() {
-  Keyboard.dismiss();
-  search(inputText);
-}
+  useEffect(() => {
+    setInputText(activeQuery);
+  }, [activeQuery]);
+
+  function handleSubmit() {
+    Keyboard.dismiss();
+    search(inputText);
+  }
 
   function handleOpenDetail(artwork: Artwork) {
     router.push({
@@ -61,8 +68,10 @@ function handleSubmit() {
     if (loadingMore) {
       return (
         <View style={styles.footerBox}>
-          <ActivityIndicator size="small" color="#111111" />
-          <Text style={styles.footerText}>Loading more artworks...</Text>
+          <ActivityIndicator size="small" color={theme.text} />
+          <Text style={[styles.footerText, { color: theme.textSecondary }]}>
+            Loading more artworks...
+          </Text>
         </View>
       );
     }
@@ -70,14 +79,28 @@ function handleSubmit() {
     if (loadMoreError) {
       return (
         <View style={styles.footerBox}>
-          <Text style={styles.errorText}>{loadMoreError}</Text>
+          <Text style={[styles.errorText, { color: theme.text }]}>
+            {loadMoreError}
+          </Text>
           <Pressable
             onPress={loadMore}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              {
+                backgroundColor: theme.primaryBg,
+                borderColor: theme.border,
+                borderWidth: theme.borderWidth,
+              },
+              pressed && styles.buttonPressed,
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Try loading more artworks again"
           >
-            <Text style={styles.primaryButtonText}>Try again</Text>
+            <Text
+              style={[styles.primaryButtonText, { color: theme.primaryText }]}
+            >
+              Try again
+            </Text>
           </Pressable>
         </View>
       );
@@ -88,11 +111,20 @@ function handleSubmit() {
         <View style={styles.footerBox}>
           <Pressable
             onPress={loadMore}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.secondaryPressed]}
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              {
+                borderWidth: theme.borderWidth,
+                borderColor: theme.border,
+                backgroundColor: pressed
+                  ? theme.pressedSurface
+                  : theme.surface,
+              },
+            ]}
             accessibilityRole="button"
             accessibilityLabel={`Load more artworks. Currently showing ${items.length} of ${total}`}
           >
-            <Text style={styles.secondaryButtonText}>
+            <Text style={[styles.secondaryButtonText, { color: theme.text }]}>
               Load more ({items.length} / {total})
             </Text>
           </Pressable>
@@ -102,7 +134,7 @@ function handleSubmit() {
 
     return (
       <View style={styles.footerBox}>
-        <Text style={styles.footerText}>
+        <Text style={[styles.footerText, { color: theme.textSecondary }]}>
           End of results · Cleveland Museum of Art (CC0)
         </Text>
       </View>
@@ -110,33 +142,84 @@ function handleSubmit() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
-        <Text style={styles.eyebrow}>EXPLORE THE COLLECTION</Text>
-        <Text style={styles.title}>Pocket Gallery</Text>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      edges={["top", "left", "right"]}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            borderBottomColor: theme.borderMuted,
+            borderBottomWidth: theme.isHighContrast ? 2 : 1,
+          },
+        ]}
+      >
+        <Text style={[styles.eyebrow, { color: theme.text }]}>
+          EXPLORE THE COLLECTION
+        </Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          Pocket Gallery
+        </Text>
 
         <View style={styles.searchRow}>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                borderWidth: theme.borderWidth,
+                borderColor: theme.border,
+                color: theme.text,
+                backgroundColor: theme.surface,
+              },
+            ]}
             value={inputText}
             onChangeText={setInputText}
             placeholder="Art or artist (e.g. cat, Monet)"
-            placeholderTextColor="#555555"
+            placeholderTextColor={theme.placeholder}
             returnKeyType="search"
             onSubmitEditing={handleSubmit}
             accessibilityLabel="Search artworks by keyword or artist"
           />
           <Pressable
             onPress={handleSubmit}
-            style={({ pressed }) => [styles.searchButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [
+              styles.searchButton,
+              {
+                backgroundColor: theme.primaryBg,
+                borderColor: theme.border,
+                borderWidth: theme.borderWidth,
+              },
+              pressed && styles.buttonPressed,
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Search artworks"
           >
-            <Text style={styles.primaryButtonText}>Search</Text>
+            <Text
+              style={[styles.primaryButtonText, { color: theme.primaryText }]}
+            >
+              Search
+            </Text>
           </Pressable>
         </View>
 
-        <Text style={styles.metaText}>
+        {dataSaver ? (
+          <View
+            style={[
+              styles.dataSaverBadge,
+              {
+                borderColor: theme.border,
+                backgroundColor: theme.surfaceMuted,
+              },
+            ]}
+          >
+            <Text style={[styles.dataSaverBadgeText, { color: theme.text }]}>
+              Data Saver active · Thumbnails hidden
+            </Text>
+          </View>
+        ) : null}
+
+        <Text style={[styles.metaText, { color: theme.textSecondary }]}>
           {!loading && !error
             ? activeQuery
               ? `${items.length} of ${total} results for "${activeQuery}" · Cleveland Museum of Art (CC0)`
@@ -147,26 +230,44 @@ function handleSubmit() {
 
       {loading ? (
         <View style={styles.stateBox}>
-          <ActivityIndicator size="large" color="#111111" />
-          <Text style={styles.stateText}>Loading artworks from the museum...</Text>
+          <ActivityIndicator size="large" color={theme.text} />
+          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
+            Loading artworks from the museum...
+          </Text>
         </View>
       ) : error ? (
         <View style={styles.stateBox}>
-          <Text style={styles.stateTitle}>Connection problem</Text>
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.stateTitle, { color: theme.text }]}>
+            Connection problem
+          </Text>
+          <Text style={[styles.errorText, { color: theme.text }]}>{error}</Text>
           <Pressable
             onPress={retry}
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              {
+                backgroundColor: theme.primaryBg,
+                borderColor: theme.border,
+                borderWidth: theme.borderWidth,
+              },
+              pressed && styles.buttonPressed,
+            ]}
             accessibilityRole="button"
             accessibilityLabel="Try loading artworks again"
           >
-            <Text style={styles.primaryButtonText}>Try again</Text>
+            <Text
+              style={[styles.primaryButtonText, { color: theme.primaryText }]}
+            >
+              Try again
+            </Text>
           </Pressable>
         </View>
       ) : items.length === 0 ? (
         <View style={styles.stateBox}>
-          <Text style={styles.stateTitle}>No artworks found</Text>
-          <Text style={styles.stateText}>
+          <Text style={[styles.stateTitle, { color: theme.text }]}>
+            No artworks found
+          </Text>
+          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
             {activeQuery
               ? `No artworks matched "${activeQuery}". Try a simpler word such as "cat", "portrait", or "flowers".`
               : "No artworks available right now."}
@@ -177,7 +278,11 @@ function handleSubmit() {
           data={items}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <ArtworkCard artwork={item} onPress={handleOpenDetail} />
+            <ArtworkCard
+              artwork={item}
+              onPress={handleOpenDetail}
+              dataSaver={dataSaver}
+            />
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListFooterComponent={renderFooter}
@@ -192,25 +297,20 @@ function handleSubmit() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
   },
   header: {
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#DDDDDD",
   },
   eyebrow: {
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1.2,
-    color: "#111111",
   },
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#111111",
     marginTop: 4,
     marginBottom: 14,
   },
@@ -223,19 +323,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 170,
     minHeight: 52,
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 8,
     paddingHorizontal: 12,
     fontSize: 16,
-    color: "#111111",
-    backgroundColor: "#FFFFFF",
   },
   searchButton: {
     minWidth: 96,
     minHeight: 52,
     paddingHorizontal: 16,
-    backgroundColor: "#111111",
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -244,49 +339,45 @@ const styles = StyleSheet.create({
     marginTop: 14,
     minHeight: 52,
     paddingHorizontal: 24,
-    backgroundColor: "#111111",
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
   primaryButtonText: {
-    color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "800",
   },
   secondaryButton: {
     width: "100%",
     minHeight: 52,
-    borderWidth: 2,
-    borderColor: "#111111",
     borderRadius: 8,
-    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
   },
-  secondaryPressed: {
-    backgroundColor: "#EFEFEF",
-  },
   secondaryButtonText: {
-    color: "#111111",
     fontSize: 16,
     fontWeight: "800",
   },
   buttonPressed: {
     opacity: 0.75,
   },
-  warningText: {
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#B00020",
+  dataSaverBadge: {
+    alignSelf: "flex-start",
+    marginTop: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1.5,
+    borderRadius: 6,
+  },
+  dataSaverBadgeText: {
+    fontSize: 13,
+    fontWeight: "800",
   },
   metaText: {
     marginTop: 10,
     fontSize: 13,
     fontWeight: "700",
-    color: "#222222",
   },
   listContent: {
     paddingHorizontal: 20,
@@ -305,13 +396,11 @@ const styles = StyleSheet.create({
   stateTitle: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#111111",
     marginBottom: 8,
     textAlign: "center",
   },
   stateText: {
     fontSize: 16,
-    color: "#222222",
     textAlign: "center",
     lineHeight: 22,
     marginTop: 8,
@@ -319,7 +408,6 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#111111",
     textAlign: "center",
     lineHeight: 22,
   },
@@ -331,7 +419,6 @@ const styles = StyleSheet.create({
   footerText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#333333",
     textAlign: "center",
   },
 });
