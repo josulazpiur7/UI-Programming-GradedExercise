@@ -1,56 +1,56 @@
-# Welcome to your Expo app 👋
+# Pocket Gallery
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+An accessible, offline-capable mobile and web art exploration app built with **React Native**, **Expo**, **Expo Router**, and **TypeScript**, powered by the **Cleveland Museum of Art Open Access API (CC0 1.0 Universal)**.
 
-## Get started
+## Key Features
 
-1. Install dependencies
+* **Collection Search & Pagination:** Search public-domain artworks by keyword or artist with one-tap clear (`✕`), request cancellation on rapid input, and incremental pagination (`Load more`).
+* **Offline Favorites (SQLite / Web Storage):** Save artworks locally to browse without an internet connection, with a dismissible **UNDO** banner when removing items.
+* **Comfort View:** Full-screen, distraction-free artwork viewer with safe-area and landscape orientation support.
+* **Accessibility-First Design:**
+  * **High Contrast Mode:** Pure black background, thicker borders, high-contrast typography, and yellow active highlights.
+  * **Data Saver Mode:** Hides search list thumbnails to reduce mobile data usage while still loading full artwork images on demand.
+  * **Dynamic Text Scaling (up to 200%):** Responsive stacked layouts and scrollable headers/footers across Search, Detail, Saved, and Settings.
+  * **Screen Reader Support:** Semantic roles, accessible labels, switch state announcements, and live regions verified with iOS VoiceOver.
+  * **Session Continuity:** Optionally remembers the last search term across app restarts, with a manual reset in Settings.
 
-   ```bash
-   npm install
-   ```
+## Architecture (MVVM)
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```text
+src/
+├── api/          # Cleveland Museum of Art REST client (with web CORS cache-busting)
+├── app/          # Expo Router entry points ((tabs)/index, saved, settings, detail/[id])
+├── components/   # Reusable UI components (ArtworkCard, ComfortViewModal)
+├── context/      # Global settings & theme state (SettingsContext)
+├── db/           # Local SQLite schema and persistence helpers (web localStorage fallback)
+├── hooks/        # ViewModel hooks (useArtworkSearch, useArtworkDetail, useSavedArtworks)
+├── screens/      # Screen views (SearchScreen, DetailScreen, SavedScreen, SettingsScreen)
+└── theme/        # Standard and High Contrast design tokens
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Getting Started
 
-### Other setup steps
+### Prerequisites
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+* Node.js (LTS) and npm
+* **Expo Go** on iOS or Android (signed into the same free Expo account as Expo CLI on iOS), or a modern web browser
 
-## Learn more
+### Installation & Running
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm install
+npx expo start
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+* Press `w` to open the web version (`http://localhost:8081`).
+* Scan the QR code (or select the server in **Expo Go**) to run on a physical device on the same Wi-Fi network.
+* Run `npx tsc --noEmit` to verify TypeScript types.
 
-## Join the community
+## Verification & Release Tags
 
-Join our community of developers creating universal apps.
+* `before-test`: Baseline feature-complete implementation prior to physical-device accessibility and break-it testing.
+* `v1-final`: Final release incorporating fixes for iOS tab bar safe-area insets, 200% font-scaling scrollability, iOS switch contrast, landscape `ComfortViewModal` orientation and safe areas, dismissible `UNDO` banner, search clear action, and web CORS cache handling.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Data Attribution
+
+Artwork metadata and public-domain images are provided by the [Cleveland Museum of Art Open Access API](https://openaccess-api.clevelandart.org/) under the **CC0 1.0 Universal** license.
