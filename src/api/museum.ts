@@ -1,3 +1,6 @@
+// src/api/museum.ts
+import { Platform } from "react-native";
+
 const BASE_URL = "https://openaccess-api.clevelandart.org/api/artworks/";
 
 type ApiImage = {
@@ -52,6 +55,7 @@ export async function searchArtworks(
 ): Promise<{ total: number; items: Artwork[] }> {
   const trimmed = query.trim();
   const queryParam = trimmed ? `q=${encodeURIComponent(trimmed)}&` : "";
+  const webCacheBust = Platform.OS === "web" ? `&_web=${Date.now()}` : "";
 
   const url =
     BASE_URL +
@@ -62,7 +66,8 @@ export async function searchArtworks(
     skip +
     "&limit=" +
     limit +
-    "&fields=id,title,creators,creation_date,current_location,technique,tombstone,images";
+    "&fields=id,title,creators,creation_date,current_location,technique,tombstone,images" +
+    webCacheBust;
 
   const response = await fetch(url, { signal });
   if (!response.ok) {
@@ -91,7 +96,8 @@ export async function getArtworkById(
   id: number,
   signal?: AbortSignal
 ): Promise<ArtworkDetail> {
-  const response = await fetch(`${BASE_URL}${id}`, { signal });
+  const webCacheBust = Platform.OS === "web" ? `?_web=${Date.now()}` : "";
+  const response = await fetch(`${BASE_URL}${id}${webCacheBust}`, { signal });
   if (!response.ok) {
     throw new Error(`Museum server returned status ${response.status}`);
   }

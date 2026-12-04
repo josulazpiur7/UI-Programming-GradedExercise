@@ -1,6 +1,7 @@
+// src/screens/SavedScreen.tsx
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -26,6 +27,14 @@ export default function SavedScreen() {
     useSavedArtworks();
 
   const [lastRemoved, setLastRemoved] = useState<SavedArtworkRow | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        setLastRemoved(null);
+      };
+    }, [])
+  );
 
   function handleOpenDetail(artwork: SavedArtworkRow) {
     router.push({
@@ -289,27 +298,48 @@ export default function SavedScreen() {
           accessibilityRole="alert"
         >
           <Text
-            style={[styles.undoText, { color: theme.undoText }]}
-            numberOfLines={2}
+            style={[
+              styles.undoText,
+              !isLargeText && styles.undoTextRow,
+              { color: theme.undoText },
+            ]}
+            numberOfLines={isLargeText ? 4 : 2}
           >
             &quot;{lastRemoved.title}&quot; removed
           </Text>
-          <Pressable
-            onPress={handleUndo}
-            style={({ pressed }) => [
-              styles.undoButton,
-              { backgroundColor: theme.undoBtnBg },
-              pressed && styles.buttonPressed,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={`Undo removing ${lastRemoved.title}`}
-          >
-            <Text
-              style={[styles.undoButtonText, { color: theme.undoBtnText }]}
+
+          <View style={styles.undoActions}>
+            <Pressable
+              onPress={handleUndo}
+              style={({ pressed }) => [
+                styles.undoButton,
+                isLargeText && styles.undoButtonExpanded,
+                { backgroundColor: theme.undoBtnBg },
+                pressed && styles.buttonPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Undo removing ${lastRemoved.title}`}
             >
-              UNDO
-            </Text>
-          </Pressable>
+              <Text
+                style={[styles.undoButtonText, { color: theme.undoBtnText }]}
+              >
+                UNDO
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setLastRemoved(null)}
+              style={({ pressed }) => [
+                styles.dismissButton,
+                { borderColor: theme.undoText },
+                pressed && styles.buttonPressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss undo banner"
+            >
+              <Ionicons name="close" size={22} color={theme.undoText} />
+            </Pressable>
+          </View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -447,6 +477,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
   },
+  undoTextRow: {
+    flex: 1,
+  },
+  undoActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
   undoButton: {
     minHeight: 44,
     minWidth: 76,
@@ -456,9 +495,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  undoButtonExpanded: {
+    flex: 1,
+  },
   undoButtonText: {
     fontSize: 14,
     fontWeight: "800",
+  },
+  dismissButton: {
+    minWidth: 44,
+    minHeight: 44,
+    borderWidth: 1.5,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
   },
   stateBox: {
     flex: 1,

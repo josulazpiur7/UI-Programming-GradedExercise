@@ -5,9 +5,10 @@ import {
   StatusBar,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useSettings } from "../context/SettingsContext";
 
 type ComfortViewModalProps = {
@@ -25,8 +26,9 @@ export default function ComfortViewModal({
   creator,
   onClose,
 }: ComfortViewModalProps) {
-  const insets = useSafeAreaInsets();
   const { theme } = useSettings();
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
   if (!imageUrl) return null;
 
@@ -35,85 +37,110 @@ export default function ComfortViewModal({
       visible={visible}
       animationType="fade"
       presentationStyle="fullScreen"
+      supportedOrientations={[
+        "portrait",
+        "portrait-upside-down",
+        "landscape",
+        "landscape-left",
+        "landscape-right",
+      ]}
       onRequestClose={onClose}
     >
-      <StatusBar barStyle="light-content" />
-      <View
-        style={[
-          styles.container,
-          {
-            paddingTop: Math.max(insets.top, 20) + 12,
-            paddingBottom: Math.max(insets.bottom, 16) + 12,
-            paddingLeft: Math.max(insets.left, 20),
-            paddingRight: Math.max(insets.right, 20),
-          },
-        ]}
-      >
-        <View style={styles.topBar}>
-          <Text
-            style={styles.headerTitle}
-            maxFontSizeMultiplier={1.8}
-            numberOfLines={1}
-          >
-            Comfort View
-          </Text>
-
-          <Pressable
-            onPress={onClose}
-            style={({ pressed }) => [
-              styles.closeButton,
-              {
-                backgroundColor: theme.isHighContrast ? "#FFE600" : "#FFFFFF",
-              },
-              pressed && styles.buttonPressed,
+      <SafeAreaProvider>
+        <SafeAreaView
+          style={styles.safeArea}
+          edges={["top", "bottom", "left", "right"]}
+        >
+          <StatusBar barStyle="light-content" />
+          <View
+            style={[
+              styles.container,
+              isLandscape && styles.containerLandscape,
             ]}
-            accessibilityRole="button"
-            accessibilityLabel="Close full-screen Comfort View"
           >
-            <Text style={styles.closeText} maxFontSizeMultiplier={1.6}>
-              Close
-            </Text>
-          </Pressable>
-        </View>
+            <View style={[styles.topBar, isLandscape && styles.topBarCompact]}>
+              <Text
+                style={styles.headerTitle}
+                maxFontSizeMultiplier={1.8}
+                numberOfLines={1}
+              >
+                Comfort View
+              </Text>
 
-        <View style={styles.imageStage}>
-          <Image
-            source={{ uri: imageUrl }}
-            style={styles.image}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel={`Full-screen image of ${title}`}
-          />
-        </View>
+              <Pressable
+                onPress={onClose}
+                style={({ pressed }) => [
+                  styles.closeButton,
+                  {
+                    backgroundColor: theme.isHighContrast
+                      ? "#FFE600"
+                      : "#FFFFFF",
+                  },
+                  pressed && styles.buttonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Close full-screen Comfort View"
+              >
+                <Text style={styles.closeText} maxFontSizeMultiplier={1.6}>
+                  Close
+                </Text>
+              </Pressable>
+            </View>
 
-        <View style={styles.captionBox}>
-          <Text
-            style={styles.title}
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.8}
-          >
-            {title}
-          </Text>
-          {creator ? (
-            <Text
-              style={styles.creator}
-              numberOfLines={2}
-              maxFontSizeMultiplier={1.8}
+            <View style={styles.imageStage}>
+              <Image
+                source={{ uri: imageUrl }}
+                style={styles.image}
+                resizeMode="contain"
+                accessible
+                accessibilityLabel={`Full-screen image of ${title}`}
+              />
+            </View>
+
+            <View
+              style={[
+                styles.captionBox,
+                isLandscape && styles.captionBoxCompact,
+              ]}
             >
-              {creator}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+              <Text
+                style={styles.title}
+                numberOfLines={isLandscape ? 1 : 2}
+                maxFontSizeMultiplier={1.8}
+              >
+                {title}
+              </Text>
+              {creator ? (
+                <Text
+                  style={styles.creator}
+                  numberOfLines={isLandscape ? 1 : 2}
+                  maxFontSizeMultiplier={1.8}
+                >
+                  {creator}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#000000",
+  },
   container: {
     flex: 1,
     backgroundColor: "#000000",
     justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  containerLandscape: {
+    paddingVertical: 8,
   },
   topBar: {
     flexDirection: "row",
@@ -121,6 +148,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     paddingBottom: 12,
+  },
+  topBarCompact: {
+    paddingBottom: 6,
   },
   headerTitle: {
     flex: 1,
@@ -160,6 +190,10 @@ const styles = StyleSheet.create({
     borderTopColor: "#444444",
     paddingTop: 12,
     gap: 4,
+  },
+  captionBoxCompact: {
+    paddingTop: 8,
+    gap: 2,
   },
   title: {
     color: "#FFFFFF",

@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -58,6 +59,9 @@ export default function DetailScreen() {
   }>();
   const router = useRouter();
   const { theme } = useSettings();
+  const { fontScale, width, height } = useWindowDimensions();
+  const useScrollingFooter = fontScale > 1.35 || width > height;
+
   const fromSaved = firstParam(params.fromSaved) === "1";
 
   const numericId = useMemo(() => {
@@ -105,6 +109,41 @@ export default function DetailScreen() {
   const { isSaved, toggleSave } = useSavedArtworks();
   const saved = artwork ? isSaved(artwork.id) : false;
 
+  const footerContent = artwork ? (
+    <>
+      <Text style={[styles.source, { color: theme.textSecondary }]}>
+        Source: Cleveland Museum of Art Open Access (CC0)
+      </Text>
+      <Pressable
+        onPress={() => {
+          toggleSave(artwork);
+        }}
+        style={({ pressed }) => [
+          styles.primaryButton,
+          {
+            borderColor: theme.border,
+            borderWidth: theme.borderWidth,
+            backgroundColor: saved ? theme.surface : theme.primaryBg,
+          },
+          pressed && styles.buttonPressed,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={
+          saved ? "Remove artwork from favorites" : "Save artwork to favorites"
+        }
+      >
+        <Text
+          style={[
+            styles.primaryButtonText,
+            { color: saved ? theme.text : theme.primaryText },
+          ]}
+        >
+          {saved ? "Saved to Favorites ✓" : "Save to Favorites"}
+        </Text>
+      </Pressable>
+    </>
+  ) : null;
+
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: theme.background }]}
@@ -138,7 +177,10 @@ export default function DetailScreen() {
           accessibilityRole="button"
           accessibilityLabel="Go back to previous screen"
         >
-          <Text style={[styles.backText, { color: theme.text }]}>
+          <Text
+            style={[styles.backText, { color: theme.text }]}
+            maxFontSizeMultiplier={1.6}
+          >
             {"< Back"}
           </Text>
         </Pressable>
@@ -229,7 +271,10 @@ export default function DetailScreen() {
                   color={theme.placeholder}
                 />
                 <Text
-                  style={[styles.placeholderText, { color: theme.textSecondary }]}
+                  style={[
+                    styles.placeholderText,
+                    { color: theme.textSecondary },
+                  ]}
                 >
                   No image available
                 </Text>
@@ -319,53 +364,36 @@ export default function DetailScreen() {
                 </Pressable>
               </View>
             ) : null}
-          </ScrollView>
 
-          <View
-            style={[
-              styles.footer,
-              {
-                borderTopColor: theme.border,
-                borderTopWidth: theme.borderWidth,
-                backgroundColor: theme.background,
-              },
-            ]}
-          >
-            <Text style={[styles.source, { color: theme.textSecondary }]}>
-              Source: Cleveland Museum of Art Open Access (CC0)
-            </Text>
-            <Pressable
-              onPress={() => {
-                if (artwork) {
-                  toggleSave(artwork);
-                }
-              }}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                {
-                  borderColor: theme.border,
-                  borderWidth: theme.borderWidth,
-                  backgroundColor: saved ? theme.surface : theme.primaryBg,
-                },
-                pressed && styles.buttonPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                saved
-                  ? "Remove artwork from favorites"
-                  : "Save artwork to favorites"
-              }
-            >
-              <Text
+            {useScrollingFooter ? (
+              <View
                 style={[
-                  styles.primaryButtonText,
-                  { color: saved ? theme.text : theme.primaryText },
+                  styles.scrollingFooter,
+                  {
+                    borderTopColor: theme.border,
+                    borderTopWidth: theme.borderWidth,
+                  },
                 ]}
               >
-                {saved ? "Saved to Favorites ✓" : "Save to Favorites"}
-              </Text>
-            </Pressable>
-          </View>
+                {footerContent}
+              </View>
+            ) : null}
+          </ScrollView>
+
+          {!useScrollingFooter ? (
+            <View
+              style={[
+                styles.footer,
+                {
+                  borderTopColor: theme.border,
+                  borderTopWidth: theme.borderWidth,
+                  backgroundColor: theme.background,
+                },
+              ]}
+            >
+              {footerContent}
+            </View>
+          ) : null}
 
           <ComfortViewModal
             visible={comfortOpen}
@@ -393,6 +421,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     borderRadius: 8,
     paddingHorizontal: 16,
+    paddingVertical: 8,
     minHeight: 48,
     justifyContent: "center",
   },
@@ -490,6 +519,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     borderRadius: 6,
     paddingHorizontal: 14,
+    paddingVertical: 8,
     minHeight: 44,
     justifyContent: "center",
   },
@@ -501,6 +531,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 16,
+  },
+  scrollingFooter: {
+    marginTop: 24,
+    paddingTop: 16,
   },
   source: {
     fontSize: 13,
@@ -514,10 +548,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   primaryButtonText: {
     fontSize: 17,
     fontWeight: "800",
+    textAlign: "center",
   },
   buttonPressed: {
     opacity: 0.75,
