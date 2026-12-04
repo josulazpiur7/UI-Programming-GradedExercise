@@ -8,6 +8,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,6 +19,9 @@ import { useSavedArtworks } from "../hooks/useSavedArtworks";
 export default function SavedScreen() {
   const router = useRouter();
   const { theme } = useSettings();
+  const { fontScale } = useWindowDimensions();
+  const isLargeText = fontScale > 1.35;
+
   const { items, loading, error, removeArtwork, saveArtwork, refresh } =
     useSavedArtworks();
 
@@ -56,55 +60,64 @@ export default function SavedScreen() {
     }
   }
 
-  return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: theme.background }]}
-      edges={["top", "left", "right"]}
+  const headerElement = (
+    <View
+      style={[
+        styles.header,
+        {
+          borderBottomColor: theme.borderMuted,
+          borderBottomWidth: theme.isHighContrast ? 2 : 1,
+        },
+      ]}
     >
-      <View
-        style={[
-          styles.header,
-          {
-            borderBottomColor: theme.borderMuted,
-            borderBottomWidth: theme.isHighContrast ? 2 : 1,
-          },
-        ]}
+      <Text
+        style={[styles.eyebrow, { color: theme.text }]}
+        maxFontSizeMultiplier={2}
       >
-        <Text style={[styles.eyebrow, { color: theme.text }]}>
-          YOUR COLLECTION
-        </Text>
-        <Text style={[styles.title, { color: theme.text }]}>
-          Saved Artworks
-        </Text>
-        <View style={styles.badgeRow}>
-          <View
-            style={[
-              styles.badge,
-              {
-                borderColor: theme.border,
-                borderWidth: theme.borderWidth,
-                backgroundColor: theme.surface,
-              },
-            ]}
-          >
-            <Text style={[styles.badgeText, { color: theme.text }]}>
-              Available offline
-            </Text>
-          </View>
-          <Text style={[styles.countText, { color: theme.textSecondary }]}>
-            {items.length} {items.length === 1 ? "artwork" : "artworks"}
+        YOUR COLLECTION
+      </Text>
+      <Text
+        style={[styles.title, { color: theme.text }]}
+        maxFontSizeMultiplier={2}
+      >
+        Saved Artworks
+      </Text>
+      <View style={styles.badgeRow}>
+        <View
+          style={[
+            styles.badge,
+            {
+              borderColor: theme.border,
+              borderWidth: theme.borderWidth,
+              backgroundColor: theme.surface,
+            },
+          ]}
+        >
+          <Text style={[styles.badgeText, { color: theme.text }]}>
+            Available offline
           </Text>
         </View>
+        <Text style={[styles.countText, { color: theme.textSecondary }]}>
+          {items.length} {items.length === 1 ? "artwork" : "artworks"}
+        </Text>
       </View>
+    </View>
+  );
 
-      {loading ? (
+  function renderEmptyOrStatus() {
+    if (loading) {
+      return (
         <View style={styles.stateBox}>
           <ActivityIndicator size="large" color={theme.text} />
           <Text style={[styles.stateText, { color: theme.textSecondary }]}>
             Loading saved artworks...
           </Text>
         </View>
-      ) : error ? (
+      );
+    }
+
+    if (error) {
+      return (
         <View style={styles.stateBox}>
           <Text style={[styles.stateTitle, { color: theme.text }]}>
             Storage problem
@@ -129,24 +142,37 @@ export default function SavedScreen() {
             </Text>
           </Pressable>
         </View>
-      ) : items.length === 0 ? (
-        <View style={styles.stateBox}>
-          <Ionicons name="bookmark-outline" size={40} color={theme.text} />
-          <Text style={[styles.stateTitle, { color: theme.text }]}>
-            No saved artworks yet
-          </Text>
-          <Text style={[styles.stateText, { color: theme.textSecondary }]}>
-            Open any artwork in Search and tap &quot;Save to Favorites&quot; to
-            keep it here for offline viewing.
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.listContent}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          renderItem={({ item }) => (
+      );
+    }
+
+    return (
+      <View style={styles.stateBox}>
+        <Ionicons name="bookmark-outline" size={40} color={theme.text} />
+        <Text style={[styles.stateTitle, { color: theme.text }]}>
+          No saved artworks yet
+        </Text>
+        <Text style={[styles.stateText, { color: theme.textSecondary }]}>
+          Open any artwork in Search and tap &quot;Save to Favorites&quot; to
+          keep it here for offline viewing.
+        </Text>
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      edges={["top", "left", "right"]}
+    >
+      <FlatList
+        data={loading || error ? [] : items}
+        keyExtractor={(item) => String(item.id)}
+        ListHeaderComponent={headerElement}
+        ListEmptyComponent={renderEmptyOrStatus}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        renderItem={({ item }) => (
+          <View style={styles.cardWrapper}>
             <View
               style={[
                 styles.card,
@@ -161,6 +187,7 @@ export default function SavedScreen() {
                 onPress={() => handleOpenDetail(item)}
                 style={({ pressed }) => [
                   styles.cardMain,
+                  isLargeText && styles.cardMainStacked,
                   pressed && { backgroundColor: theme.pressedSurface },
                 ]}
                 accessible
@@ -198,7 +225,7 @@ export default function SavedScreen() {
                 <View style={styles.textColumn}>
                   <Text
                     style={[styles.cardTitle, { color: theme.text }]}
-                    numberOfLines={2}
+                    numberOfLines={isLargeText ? 4 : 2}
                   >
                     {item.title}
                   </Text>
@@ -208,7 +235,7 @@ export default function SavedScreen() {
                         styles.cardArtist,
                         { color: theme.textSecondary },
                       ]}
-                      numberOfLines={2}
+                      numberOfLines={isLargeText ? 4 : 2}
                     >
                       {item.creator}
                     </Text>
@@ -243,14 +270,15 @@ export default function SavedScreen() {
                 </Pressable>
               </View>
             </View>
-          )}
-        />
-      )}
+          </View>
+        )}
+      />
 
       {lastRemoved ? (
         <View
           style={[
             styles.undoBar,
+            isLargeText && styles.undoBarStacked,
             {
               backgroundColor: theme.undoBg,
               borderColor: theme.border,
@@ -296,6 +324,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 14,
+    marginBottom: 14,
   },
   eyebrow: {
     fontSize: 12,
@@ -328,9 +357,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   listContent: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
+    flexGrow: 1,
     paddingBottom: 24,
+  },
+  cardWrapper: {
+    paddingHorizontal: 20,
   },
   separator: {
     height: 12,
@@ -344,6 +375,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 10,
+  },
+  cardMainStacked: {
+    flexDirection: "column",
+    alignItems: "flex-start",
   },
   thumbBox: {
     width: 88,
@@ -383,6 +418,7 @@ const styles = StyleSheet.create({
   removeButton: {
     borderRadius: 6,
     paddingHorizontal: 16,
+    paddingVertical: 10,
     minHeight: 44,
     justifyContent: "center",
     alignItems: "center",
@@ -402,8 +438,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
+  undoBarStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
   undoText: {
-    flex: 1,
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -411,6 +451,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 76,
     paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
@@ -440,6 +481,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     minHeight: 52,
     paddingHorizontal: 24,
+    paddingVertical: 12,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
