@@ -1,11 +1,11 @@
 # Pocket Gallery
 
-An accessible, offline-capable mobile and web art exploration app built with **React Native**, **Expo**, **Expo Router**, and **TypeScript**, powered by the **Cleveland Museum of Art Open Access API (CC0 1.0 Universal)**.
+An accessible, offline-capable mobile and web art exploration app built with **React Native (0.88.1)**, **Expo SDK 58 (`expo ~58.0.26`)**, **Expo Router**, **SQLite + Drizzle ORM**, and **TypeScript**, powered by the **Cleveland Museum of Art Open Access API (CC0 1.0 Universal)**.
 
 ## Key Features
 
 * **Collection Search & Pagination:** Search public-domain artworks by keyword or artist with one-tap clear (`✕`), request cancellation on rapid input, and incremental pagination (`Load more`).
-* **Offline Favorites (SQLite / Web Storage):** Save artworks locally to browse without an internet connection, with a dismissible **UNDO** banner when removing items.
+* **Offline Favorites (SQLite + Drizzle / Web Storage):** Save artworks locally to browse without an internet connection, with a dismissible **UNDO** banner when removing items.
 * **Comfort View:** Full-screen, distraction-free artwork viewer with safe-area and landscape orientation support.
 * **Accessibility-First Design:**
   * **High Contrast Mode:** Pure black background, thicker borders, high-contrast typography, and yellow active highlights.
@@ -22,7 +22,7 @@ src/
 ├── app/          # Expo Router entry points ((tabs)/index, saved, settings, detail/[id])
 ├── components/   # Reusable UI components (ArtworkCard, ComfortViewModal)
 ├── context/      # Global settings & theme state (SettingsContext)
-├── db/           # Local SQLite schema and persistence helpers (web localStorage fallback)
+├── db/           # Local SQLite + Drizzle schema and persistence helpers (web localStorage fallback)
 ├── hooks/        # ViewModel hooks (useArtworkSearch, useArtworkDetail, useSavedArtworks)
 ├── screens/      # Screen views (SearchScreen, DetailScreen, SavedScreen, SettingsScreen)
 └── theme/        # Standard and High Contrast design tokens
@@ -30,10 +30,12 @@ src/
 
 ## Getting Started
 
-### Prerequisites
+### Tech Stack & Prerequisites
 
+* **Expo SDK:** 58 (`expo ~58.0.26`, React Native `0.88.1`, React `19.3.0`, TypeScript `6.0.3`)
+* **Local Persistence:** `expo-sqlite ~58.0.18` with `drizzle-orm ^0.45.4`
 * Node.js (LTS) and npm
-* **Expo Go** on iOS or Android (signed into the same free Expo account as Expo CLI on iOS), or a modern web browser
+* **Expo Go** (compatible with Expo SDK 58) on iOS or Android, or a modern web browser
 
 ### Installation & Running
 
